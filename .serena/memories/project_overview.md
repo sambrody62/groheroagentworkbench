@@ -1,0 +1,54 @@
+# Research Agents Project Overview
+
+## Purpose
+GroHero Research Agent Workbench - A modular research pipeline with 7-Axis GAQF (Generative Agent Quality Framework) for A/B testing agent configurations.
+
+## The 7 Axes (GAQF Framework)
+| Axis | Variable | Description |
+|------|----------|-------------|
+| **P** | Prompts | Instruction prompts |
+| **C** | Context | Target persona |
+| **T** | Tools | Enabled tool set |
+| **R** | Retrieval | Cross-run context |
+| **E** | Embeddings | Embedding model |
+| **S** | Synthesis | Clustering config |
+| **M** | Model | LLM provider/model |
+
+## Tech Stack
+- **Python**: 3.11+
+- **Package Manager**: uv
+- **Framework**: LangGraph + LangChain
+- **Database**: Supabase (Postgres + pgvector)
+- **LLM Providers**: OpenAI, Anthropic
+- **Embeddings**: sentence-transformers, OpenAI embeddings
+- **Data Validation**: Pydantic v2
+- **UI**: Streamlit + Plotly
+- **Testing**: pytest, pytest-asyncio
+- **Linting**: ruff
+- **Type Checking**: mypy (strict mode)
+
+## Project Structure
+```
+src/research_agents/
+├── core/           # Core abstractions (state, config, retry, exceptions)
+├── db/             # Database layer (Supabase client, models)
+├── providers/      # LLM & embedding providers (Phase 2)
+├── tools/          # Tool registry and implementations (Phase 3)
+├── graph/          # LangGraph pipeline (Phase 4)
+└── retrieval/      # Vector search (Phase 5)
+
+tests/
+├── unit/           # Unit tests
+└── conftest.py     # Shared fixtures
+
+supabase/
+└── migrations/     # SQL migration files
+
+golden_scenarios/   # Test scenarios for agent validation
+```
+
+## Key Abstractions
+- **AgentTemplate**: Configuration template for research agents (all 7 axes)
+- **AgentRun**: Single execution of a template against a query
+- **ResearchState**: LangGraph state for pipeline execution
+- **ToolResult/AtomicClaim/SynthesizedFinding**: Pipeline data types
