@@ -1,0 +1,30 @@
+{
+  "answer": "Competitor X offers three pricing tiers: Basic ($29/mo), Pro ($79/mo), and Enterprise (custom). Key features include real-time collaboration, advanced analytics, and API access in higher tiers.",
+  "results": [
+    {
+      "title": "Competitor X Pricing | Official Site",
+      "url": "https://competitor-x.com/pricing",
+      "content": "Our pricing is simple and transparent. Basic: $29/mo for up to 100 users with core features. Pro: $79/mo for unlimited users with advanced features including analytics and priority support. Enterprise: Custom pricing for large organizations with dedicated account management.",
+      "score": 0.95
+    },
+    {
+      "title": "Competitor X Review 2024 - G2",
+      "url": "https://www.g2.com/products/competitor-x/reviews",
+      "content": "Users love the intuitive interface and responsive support. Main complaints center around limited integrations in the Basic tier. Overall rating: 4.5/5 stars from 1,247 reviews.",
+      "score": 0.87
+    },
+    {
+      "title": "Competitor X vs Alternatives - Capterra",
+      "url": "https://www.capterra.com/p/competitor-x/reviews",
+      "content": "Competitor X stands out for its ease of use and quick onboarding. The Pro tier offers the best value for mid-sized teams. Enterprise customers report excellent account management.",
+      "score": 0.82
+    },
+    {
+      "title": "Competitor X Feature Comparison | TechCrunch",
+      "url": "https://techcrunch.com/competitor-x-review",
+      "content": "The platform includes real-time collaboration, task management, and reporting. Advanced analytics and API access are reserved for Pro and Enterprise tiers.",
+      "score": 0.78
+    }
+  ],
+  "query": "What are the main features and pricing of competitor X?"
+}

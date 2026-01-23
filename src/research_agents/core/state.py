@@ -56,6 +56,7 @@ class ResearchState(TypedDict, total=False):
     run_id: UUID
     template_id: UUID
     is_test_mode: bool
+    scenario_id: UUID | str | None  # Golden scenario ID for test mode
     cross_run_context: Literal["none", "read_only", "full"]
 
     # Input (required)
@@ -101,6 +102,7 @@ def create_initial_state(
     enabled_tools: list[str],
     *,
     is_test_mode: bool = False,
+    scenario_id: UUID | str | None = None,
     cross_run_context: Literal["none", "read_only", "full"] = "none",
     target_persona: dict[str, Any] | None = None,
     llm_provider: str = "openai",
@@ -109,11 +111,32 @@ def create_initial_state(
     similarity_threshold: float = 0.85,
     source_weights: dict[str, float] | None = None,
 ) -> ResearchState:
-    """Factory function to create initial pipeline state."""
+    """Factory function to create initial pipeline state.
+
+    Args:
+        run_id: Unique identifier for this research run.
+        template_id: ID of the research template being used.
+        target_query: The research query to investigate.
+        instruction_prompt: System prompt for LLM guidance.
+        enabled_tools: List of tool names to use in the pipeline.
+        is_test_mode: Whether running in golden scenario test mode.
+        scenario_id: ID of golden scenario when is_test_mode is True.
+        cross_run_context: Level of context sharing across runs.
+        target_persona: User persona configuration for personalization.
+        llm_provider: LLM provider name (default: "openai").
+        llm_model: Model name to use (default: "gpt-4o").
+        embedding_model: Embedding model for similarity (default: "openai/text-embedding-3-small").
+        similarity_threshold: Threshold for claim clustering (default: 0.85).
+        source_weights: Optional weights for different source types.
+
+    Returns:
+        Initialized ResearchState with default values and empty accumulators.
+    """
     return ResearchState(
         run_id=run_id,
         template_id=template_id,
         is_test_mode=is_test_mode,
+        scenario_id=scenario_id,
         cross_run_context=cross_run_context,
         target_query=target_query,
         target_persona=target_persona or {},

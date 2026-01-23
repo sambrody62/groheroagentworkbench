@@ -1,0 +1,30 @@
+{
+  "name": "Competitor Research Scenario",
+  "description": "Golden scenario for testing competitor analysis pipeline with Tavily search and Firecrawl scraping",
+  "version": "1.0.0",
+  "input_query": "What are the main features and pricing of competitor X?",
+  "template_name": "competitor_analysis_template",
+  "expected_tools": ["tavily_search", "firecrawl_scrape"],
+  "expected_finding_count": 5,
+  "expected_insight_count": 2,
+  "tags": ["competitor", "pricing", "features"],
+  "expected_findings": [
+    {
+      "content": "Competitor X offers three pricing tiers: Basic ($29/mo), Pro ($79/mo), and Enterprise (custom)",
+      "source_type": "official_site",
+      "confidence_score": 0.95
+    },
+    {
+      "content": "Users praise the intuitive interface and responsive support team",
+      "source_type": "review_site",
+      "confidence_score": 0.87
+    }
+  ],
+  "expected_insights": [
+    {
+      "title": "Competitive Pricing Structure",
+      "description": "Competitor X uses a three-tier pricing model targeting different customer segments",
+      "severity": "high"
+    }
+  ]
+}

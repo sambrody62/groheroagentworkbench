@@ -1,0 +1,29 @@
+{
+  "responses": {
+    "https://competitor-x.com/pricing": {
+      "url": "https://competitor-x.com/pricing",
+      "content": "# Competitor X Pricing\n\nSimple, transparent pricing for teams of all sizes.\n\n## Basic Plan - $29/month\n- Up to 100 users\n- Core features\n- Email support\n- 5GB storage\n- Basic reporting\n\n## Pro Plan - $79/month\n- Unlimited users\n- Advanced analytics\n- Priority support (24/7)\n- API access\n- 50GB storage\n- Custom integrations\n- Advanced reporting\n\n## Enterprise - Custom Pricing\n- Custom integrations\n- Dedicated account manager\n- SLA guarantees (99.9% uptime)\n- Unlimited storage\n- On-premise option\n- Security audit reports\n- Custom training\n\n## All Plans Include\n- Real-time collaboration\n- Mobile apps (iOS/Android)\n- SSL encryption\n- Daily backups\n- 14-day free trial\n\n*No credit card required to start*",
+      "metadata": {
+        "title": "Pricing - Competitor X",
+        "description": "Simple, transparent pricing for teams of all sizes",
+        "ogImage": "https://competitor-x.com/images/pricing-og.png"
+      }
+    },
+    "https://www.g2.com/products/competitor-x/reviews": {
+      "url": "https://www.g2.com/products/competitor-x/reviews",
+      "content": "# Competitor X Reviews on G2\n\n**Overall Rating: 4.5/5** (1,247 reviews)\n\n## What users like most:\n- Intuitive user interface\n- Quick onboarding process\n- Responsive customer support\n- Regular feature updates\n\n## Common concerns:\n- Limited integrations in Basic tier\n- Learning curve for advanced features\n- Mobile app could be improved\n\n## Recent Review Highlights:\n\n> \"Best tool we've used for team collaboration. The Pro tier is worth every penny.\" - Marketing Director, Mid-Market\n\n> \"Support team is incredibly helpful. Had an issue resolved within 2 hours.\" - IT Manager, Enterprise\n\n> \"Would love to see more third-party integrations in the Basic plan.\" - Project Manager, Small Business",
+      "metadata": {
+        "title": "Competitor X Reviews 2024 | G2",
+        "description": "Read real reviews from verified Competitor X users"
+      }
+    }
+  },
+  "default": {
+    "url": "https://example.com",
+    "content": "# Default Mock Content\n\nThis is the default mock content returned when no specific URL match is found in the scenario.",
+    "metadata": {
+      "title": "Default Page",
+      "description": "Default mock page for testing"
+    }
+  }
+}
