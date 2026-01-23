@@ -12,7 +12,7 @@ from typing import Any
 
 import numpy as np
 
-from research_agents.core.exceptions import EmbeddingError
+from research_agents.core.exceptions import EmbeddingError, MaxRetriesExceededError
 from research_agents.core.retry import retry_embedding
 from research_agents.core.state import AtomicClaim, ResearchState, SynthesizedFinding
 from research_agents.graph.prompts.extraction import SEVERITY_CLASSIFICATION_PROMPT
@@ -330,7 +330,7 @@ async def synthesize_findings(state: ResearchState) -> dict[str, Any]:
     # Generate embeddings
     try:
         embeddings = await _generate_embeddings(claim_contents, embedding_model)
-    except EmbeddingError as e:
+    except (EmbeddingError, MaxRetriesExceededError) as e:
         logger.error(f"Embedding generation failed: {e}")
         return {
             "synthesized_findings": [],

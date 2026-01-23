@@ -6,7 +6,6 @@ import json
 import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from uuid import UUID
 
 # Add src and app to path for imports
 _project_root = Path(__file__).parent.parent.parent
@@ -16,7 +15,7 @@ sys.path.insert(0, str(_project_root))
 import streamlit as st
 
 from app.components.findings_display import findings_list, findings_summary
-from app.components.insights_display import insights_list, insights_metrics, insights_summary
+from app.components.insights_display import insights_list, insights_metrics
 from app.services.database import (
     get_run,
     get_run_executions,
