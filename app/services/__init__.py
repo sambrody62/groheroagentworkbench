@@ -1,5 +1,14 @@
 """Service layer for business logic and database operations."""
 
+from .ai_assistant import (
+    AVAILABLE_MODELS,
+    AVAILABLE_TOOLS,
+    PERSONA_PRESETS,
+    WizardAIAssistant,
+    extract_config_updates,
+    get_clean_response,
+    get_wizard_assistant,
+)
 from .database import (
     check_db_health,
     create_template,
@@ -18,6 +27,14 @@ from .polling import poll_run_status, streamlit_poll_widget
 from .runner import ResearchRunner, get_runner
 
 __all__ = [
+    # AI Assistant (Wizard)
+    "WizardAIAssistant",
+    "get_wizard_assistant",
+    "extract_config_updates",
+    "get_clean_response",
+    "AVAILABLE_TOOLS",
+    "AVAILABLE_MODELS",
+    "PERSONA_PRESETS",
     # Database
     "check_db_health",
     "list_templates",

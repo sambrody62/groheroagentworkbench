@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 import streamlit as st
+
+if TYPE_CHECKING:
+    from app.utils.wizard_state import WizardState
 
 
 class SessionManager:
@@ -44,6 +47,10 @@ class SessionManager:
         "templates_cache_time": None,
         "runs_cache": None,
         "runs_cache_time": None,
+        # Wizard state (AI chat questionnaire)
+        "wizard_state": None,
+        "wizard_waiting_for_ai": False,
+        "wizard_create_pending": False,
     }
 
     @classmethod
@@ -126,6 +133,53 @@ class SessionManager:
     def clear_comparison(cls) -> None:
         """Clear the comparison run list."""
         cls.set("comparison_run_ids", [])
+
+    # Wizard state accessors
+
+    @classmethod
+    def get_wizard_state(cls) -> WizardState | None:
+        """Get the current wizard state."""
+        state = cls.get("wizard_state")
+        if state is None:
+            return None
+        # Runtime check since session state returns Any
+        from app.utils.wizard_state import WizardState
+
+        if isinstance(state, WizardState):
+            return state
+        return None
+
+    @classmethod
+    def set_wizard_state(cls, state: WizardState | None) -> None:
+        """Set the wizard state."""
+        cls.set("wizard_state", state)
+
+    @classmethod
+    def reset_wizard_state(cls) -> None:
+        """Reset wizard to initial state."""
+        cls.set("wizard_state", None)
+        cls.set("wizard_waiting_for_ai", False)
+        cls.set("wizard_create_pending", False)
+
+    @classmethod
+    def is_wizard_waiting_for_ai(cls) -> bool:
+        """Check if wizard is waiting for AI response."""
+        return bool(cls.get("wizard_waiting_for_ai"))
+
+    @classmethod
+    def set_wizard_waiting_for_ai(cls, waiting: bool) -> None:
+        """Set wizard AI waiting state."""
+        cls.set("wizard_waiting_for_ai", waiting)
+
+    @classmethod
+    def is_wizard_create_pending(cls) -> bool:
+        """Check if wizard has a pending template creation."""
+        return bool(cls.get("wizard_create_pending"))
+
+    @classmethod
+    def set_wizard_create_pending(cls, pending: bool) -> None:
+        """Set wizard create pending state."""
+        cls.set("wizard_create_pending", pending)
 
 
 # Convenience functions

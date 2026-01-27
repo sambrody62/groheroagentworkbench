@@ -48,6 +48,9 @@ def main() -> None:
 
         # Quick links
         st.markdown("### Quick Actions")
+        if st.button("✨ Create with AI", use_container_width=True):
+            st.switch_page("pages/0_create.py")
+
         if st.button("➕ New Template", use_container_width=True):
             st.session_state.selected_template_id = None
             st.switch_page("pages/1_build.py")
@@ -59,6 +62,7 @@ def main() -> None:
 
         # Navigation info
         st.caption("Use the sidebar pages to navigate:")
+        st.caption("• **Create** - AI-assisted wizard")
         st.caption("• **Build** - Create templates")
         st.caption("• **Run** - Execute research")
         st.caption("• **Results** - View findings")
@@ -152,10 +156,11 @@ def main() -> None:
 
     st.markdown(
         """
-        1. **Create a Template**: Go to the Build page and configure your research agent
-        2. **Run a Query**: Navigate to the Run page and enter your research question
-        3. **View Results**: Check the Results page for findings and insights
-        4. **Compare Runs**: Use the Compare page to A/B test different configurations
+        1. **Create with AI** _(recommended)_: Use the AI-assisted wizard to create your first template
+        2. **Or Build Manually**: Go to the Build page to configure a template directly
+        3. **Run a Query**: Navigate to the Run page and enter your research question
+        4. **View Results**: Check the Results page for findings and insights
+        5. **Compare Runs**: Use the Compare page to A/B test different configurations
         """
     )
 
