@@ -109,6 +109,20 @@ class TemplateRepository(BaseRepository[AgentTemplate, AgentTemplateCreate, Agen
         )
         return await self.create(create_data)
 
+
+    async def list(self) -> list[AgentTemplate]:
+        """Get all templates, ordered by name."""
+        try:
+            data = await self._db.execute_query_async(
+                self.table_name,
+                lambda t: t.select("*").order("name"),
+                operation="list",
+            )
+            return [self.entity_class.model_validate(row) for row in data]
+        except Exception as e:
+            logger.error(f"Failed to list templates: {e}")
+            raise
+
     async def get_active(self) -> list[AgentTemplate]:
         """Get all active templates, ordered by name."""
         try:

@@ -50,6 +50,24 @@ AXIS_CONFIG: dict[str, dict[str, Any]] = {
         "field": "similarity_threshold",
         "display_field": "similarity_threshold",
     },
+    "R": {
+        "name": "Reranking",
+        "icon": "🔄",
+        "field": "reranker_model",
+        "display_field": "reranker_model",
+    },
+    "A": {
+        "name": "Analysis",
+        "icon": "🧠",
+        "field": "analysis_models",
+        "display_field": "analysis_models",
+    },
+    "F": {
+        "name": "Fine-tuning",
+        "icon": "🎓",
+        "field": "finetune_datasets",
+        "display_field": "finetune_datasets",
+    },
 }
 
 
@@ -199,6 +217,9 @@ def _humanize_field(field: str) -> str:
         "source_weights": "Source Weights",
         "max_iterations": "Max Iterations",
         "cross_run_context": "Cross-Run Context",
+        "reranker_model": "Reranker Model",
+        "analysis_models": "Analysis Models",
+        "finetune_datasets": "Fine-tune Datasets",
     }
     return humanized.get(field, field.replace("_", " ").title())
 
@@ -216,7 +237,7 @@ def render_axis_progress(config: WizardConfig) -> None:
     Args:
         config: Current wizard configuration
     """
-    st.markdown("### 🎯 7-Axis Progress")
+    st.markdown("### 🎯 10-Axis Progress")
 
     config_dict = config.model_dump()
 

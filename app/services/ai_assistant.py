@@ -8,7 +8,8 @@ import re
 import time
 from typing import Any
 
-from anthropic import Anthropic
+from google import genai
+from google.genai import types
 
 from app.utils.wizard_state import WizardConfig, WizardStep
 
@@ -150,13 +151,16 @@ WIZARD_SYSTEM_PROMPT = """You are an AI assistant helping users create research 
 {persona_presets}
 
 ## Conversation Flow
-Guide the user through these topics (not necessarily in this exact order):
+Guide the user through these topics IN THIS ORDER:
 1. **Research Goals**: What kind of research do they want to do? What questions do they want answered?
-2. **Target Audience/Persona**: Who is the research for? What perspective should the agent take?
-3. **Tools**: Which data sources should the agent use?
-4. **Model Selection**: Which LLM should power the agent?
-5. **Synthesis Settings**: How strict should duplicate detection be? (similarity_threshold: 0.0-1.0)
-6. **Review**: Summarize the configuration and ask for confirmation
+2. **Template Name**: Ask the user what they want to name this agent template. Suggest a name based on their research goals if they're unsure.
+3. **Target Audience/Persona**: Who is the research for? What perspective should the agent take?
+4. **Tools**: Which data sources should the agent use?
+5. **Model Selection**: Which LLM should power the agent?
+6. **Synthesis Settings**: How strict should duplicate detection be? (similarity_threshold: 0.0-1.0)
+7. **Review**: Summarize the configuration and ask for confirmation
+
+IMPORTANT: Always explicitly ask for the template name after discussing research goals. Do not skip this step.
 
 ## Response Format
 After each exchange, if you've gathered new configuration information, include a JSON block at the END of your response in this exact format:
@@ -356,12 +360,12 @@ class WizardAIAssistant:
         Initialize the assistant.
 
         Args:
-            api_key: Anthropic API key. If not provided, uses ANTHROPIC_API_KEY env var.
+            api_key: Google API key. If not provided, uses GOOGLE_API_KEY env var.
             max_retries: Maximum number of retry attempts for API calls.
             retry_delay: Base delay between retries in seconds (exponential backoff).
         """
-        self._client = Anthropic(api_key=api_key) if api_key else Anthropic()
-        self._model = "claude-sonnet-4-20250514"
+        self._client = genai.Client(api_key=api_key) if api_key else genai.Client()
+        self._model = "gemini-2.0-flash"
         self._max_retries = max_retries
         self._retry_delay = retry_delay
         self._last_error: str | None = None
@@ -390,26 +394,30 @@ class WizardAIAssistant:
         """
         system_prompt = _format_system_prompt(current_step, config)
 
-        # Filter messages to only user/assistant (Anthropic format)
-        api_messages = [
-            {"role": m["role"], "content": m["content"]}
-            for m in messages
-            if m["role"] in ("user", "assistant")
-        ]
+        # Convert messages to Gemini format (user/model roles)
+        gemini_contents: list[types.Content] = []
+        for m in messages:
+            if m["role"] in ("user", "assistant"):
+                role = "user" if m["role"] == "user" else "model"
+                gemini_contents.append(
+                    types.Content(
+                        role=role,
+                        parts=[types.Part(text=m["content"])],
+                    )
+                )
 
         try:
-            response = self._client.messages.create(
+            response = self._client.models.generate_content(
                 model=self._model,
-                max_tokens=1024,
-                system=system_prompt,
-                messages=api_messages,
+                contents=gemini_contents,
+                config=types.GenerateContentConfig(
+                    system_instruction=system_prompt,
+                    max_output_tokens=1024,
+                ),
             )
 
-            # Extract text from response content blocks
-            full_response = ""
-            for block in response.content:
-                if hasattr(block, "text"):
-                    full_response += block.text
+            # Extract text from response
+            full_response = response.text or ""
 
             # Extract config updates
             config_updates = extract_config_updates(full_response)
@@ -505,26 +513,37 @@ Return ONLY a JSON object with ALL configuration fields:
 
         system_prompt = _format_system_prompt(WizardStep.COMPLETE, current_config)
 
-        api_messages = [
-            {"role": m["role"], "content": m["content"]}
-            for m in messages
-            if m["role"] in ("user", "assistant")
-        ]
-        api_messages.append({"role": "user", "content": summary_prompt})
+        # Convert messages to Gemini format
+        gemini_contents: list[types.Content] = []
+        for m in messages:
+            if m["role"] in ("user", "assistant"):
+                role = "user" if m["role"] == "user" else "model"
+                gemini_contents.append(
+                    types.Content(
+                        role=role,
+                        parts=[types.Part(text=m["content"])],
+                    )
+                )
+        # Add the summary prompt as user message
+        gemini_contents.append(
+            types.Content(
+                role="user",
+                parts=[types.Part(text=summary_prompt)],
+            )
+        )
 
         try:
-            response = self._client.messages.create(
+            response = self._client.models.generate_content(
                 model=self._model,
-                max_tokens=1024,
-                system=system_prompt,
-                messages=api_messages,
+                contents=gemini_contents,
+                config=types.GenerateContentConfig(
+                    system_instruction=system_prompt,
+                    max_output_tokens=1024,
+                ),
             )
 
-            # Extract text from response content blocks
-            full_response = ""
-            for block in response.content:
-                if hasattr(block, "text"):
-                    full_response += block.text
+            # Extract text from response
+            full_response = response.text or ""
 
             # Extract JSON from response
             json_match = re.search(r"```json\s*([\s\S]*?)\s*```", full_response)
@@ -581,6 +600,7 @@ Return ONLY a JSON object with ALL configuration fields:
         """
         # Check what's been configured
         has_goals = bool(config.instruction_prompt)
+        has_name = bool(config.name)
         has_persona = bool(config.target_persona)
         has_tools = bool(config.enabled_tools)
         has_model = bool(config.llm_model and config.llm_provider)
@@ -590,6 +610,9 @@ Return ONLY a JSON object with ALL configuration fields:
             return WizardStep.RESEARCH_GOALS
 
         if current_step == WizardStep.RESEARCH_GOALS and has_goals:
+            return WizardStep.NAME
+
+        if current_step == WizardStep.NAME and has_name:
             return WizardStep.AUDIENCE
 
         if current_step == WizardStep.AUDIENCE and has_persona:

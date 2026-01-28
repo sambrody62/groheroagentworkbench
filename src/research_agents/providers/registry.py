@@ -9,10 +9,12 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from .base import EmbeddingProvider, LLMProvider
+    from .reranking.base import RerankerProvider
 
     # Factory types - use Any for kwargs to allow provider-specific options
     LLMFactory = Callable[..., LLMProvider]
     EmbeddingFactory = Callable[..., EmbeddingProvider]
+    RerankerFactory = Callable[..., RerankerProvider]
 
 logger = logging.getLogger(__name__)
 
@@ -56,8 +58,10 @@ class ProviderRegistry:
 
         self._llm_factories: dict[str, LLMFactory] = {}
         self._embedding_factories: dict[str, EmbeddingFactory] = {}
+        self._reranker_factories: dict[str, RerankerFactory] = {}
         self._llm_cache: dict[tuple[str, str], LLMProvider] = {}
         self._embedding_cache: dict[str, EmbeddingProvider] = {}
+        self._reranker_cache: dict[str, RerankerProvider] = {}
 
     @classmethod
     def get_instance(cls) -> ProviderRegistry:
@@ -115,6 +119,22 @@ class ProviderRegistry:
             logger.warning(f"Overwriting embedding provider registration: {provider_name}")
         self._embedding_factories[provider_name] = factory
         logger.debug(f"Registered embedding provider: {provider_name}")
+
+    def register_reranker(self, reranker_name: str, factory: RerankerFactory) -> None:
+        """
+        Register a reranker provider factory.
+
+        Args:
+            reranker_name: Reranker identifier (e.g., "cohere-rerank-v3", "bge-reranker-large")
+            factory: Callable that returns RerankerProvider
+
+        Example:
+            registry.register_reranker("cohere-rerank-v3", CohereReranker)
+        """
+        if reranker_name in self._reranker_factories:
+            logger.warning(f"Overwriting reranker provider registration: {reranker_name}")
+        self._reranker_factories[reranker_name] = factory
+        logger.debug(f"Registered reranker provider: {reranker_name}")
 
     # -------------------------------------------------------------------------
     # Provider Access Methods
@@ -196,6 +216,40 @@ class ProviderRegistry:
 
         return instance
 
+    def get_reranker(self, reranker_name: str) -> RerankerProvider:
+        """
+        Get a reranker provider instance.
+
+        Instances are cached by name for efficiency.
+
+        Args:
+            reranker_name: Reranker identifier (e.g., "cohere-rerank-v3", "bge-reranker-large")
+
+        Returns:
+            Configured RerankerProvider instance
+
+        Raises:
+            KeyError: If reranker is not registered
+
+        Example:
+            reranker = registry.get_reranker("cohere-rerank-v3")
+            result = await reranker.rerank(query, documents)
+        """
+        if reranker_name in self._reranker_cache:
+            return self._reranker_cache[reranker_name]
+
+        if reranker_name not in self._reranker_factories:
+            raise KeyError(
+                f"Unknown reranker: '{reranker_name}'. "
+                f"Available: {self.list_rerankers()}"
+            )
+
+        instance = self._reranker_factories[reranker_name]()
+        self._reranker_cache[reranker_name] = instance
+        logger.debug(f"Created reranker provider instance: {reranker_name}")
+
+        return instance
+
     # -------------------------------------------------------------------------
     # Introspection Methods
     # -------------------------------------------------------------------------
@@ -226,6 +280,19 @@ class ProviderRegistry:
         """Check if an embedding provider is registered."""
         return provider in self._embedding_factories
 
+    def list_rerankers(self) -> list[str]:
+        """
+        List registered reranker names.
+
+        Returns:
+            List of registered reranker names
+        """
+        return list(self._reranker_factories.keys())
+
+    def is_reranker_registered(self, reranker: str) -> bool:
+        """Check if a reranker is registered."""
+        return reranker in self._reranker_factories
+
     # -------------------------------------------------------------------------
     # Cache Management
     # -------------------------------------------------------------------------
@@ -238,6 +305,7 @@ class ProviderRegistry:
         """
         self._llm_cache.clear()
         self._embedding_cache.clear()
+        self._reranker_cache.clear()
         logger.debug("Cleared provider cache")
 
 
@@ -279,9 +347,43 @@ def register_default_providers() -> None:
         from .embedding.sentence_transformers import SentenceTransformersEmbeddingProvider
 
         registry.register_embedding("sentence-transformers", SentenceTransformersEmbeddingProvider)
-        logger.info(
-            "Registered default providers: openai (llm, embedding), "
-            "anthropic (llm), sentence-transformers (embedding)"
+    except ImportError:
+        pass
+
+    # Register rerankers
+    _register_rerankers(registry)
+
+    logger.info("Registered default providers")
+
+
+def _register_rerankers(registry: ProviderRegistry) -> None:
+    """Register available reranker providers."""
+    from functools import partial
+
+    # Always register API-based rerankers (they check for keys at runtime)
+    from .reranking.cohere import CohereReranker
+    from .reranking.jina import JinaReranker
+
+    registry.register_reranker(
+        "cohere-rerank-v3",
+        partial(CohereReranker, model="rerank-v3.5"),
+    )
+    registry.register_reranker(
+        "jina-reranker-v2",
+        partial(JinaReranker, model="jina-reranker-v2-base-multilingual"),
+    )
+
+    # Register local rerankers if sentence-transformers is available
+    try:
+        from .reranking.local import LocalBGEReranker
+
+        registry.register_reranker(
+            "bge-reranker-large",
+            partial(LocalBGEReranker, model="bge-reranker-large"),
+        )
+        registry.register_reranker(
+            "bge-reranker-base",
+            partial(LocalBGEReranker, model="bge-reranker-base"),
         )
     except ImportError:
-        logger.info("Registered default providers: openai (llm, embedding), anthropic (llm)")
+        logger.debug("sentence-transformers not available, skipping local rerankers")

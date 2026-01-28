@@ -27,6 +27,10 @@ class AtomicClaim(TypedDict):
     source_type: str
     confidence_score: float
     relevance_score: float
+    # Analysis enrichments (optional, added by analyze node)
+    sentiment: dict[str, Any] | None
+    entities: list[dict[str, Any]] | None
+    emotions: dict[str, Any] | None
 
 
 class SynthesizedFinding(TypedDict):
@@ -90,6 +94,15 @@ class ResearchState(TypedDict, total=False):
     clustering_config: dict[str, Any]
     source_weights: dict[str, float]
 
+    # Reranking Config (Axis R)
+    reranker_model: str | None
+
+    # Analysis Config (Axis A)
+    analysis_models: list[str]
+
+    # Fine-tuning Config (Axis F) - reserved for future use
+    finetune_datasets: list[str]
+
 
 # --- State Helpers ---
 
@@ -110,6 +123,9 @@ def create_initial_state(
     embedding_model: str = "openai/text-embedding-3-small",
     similarity_threshold: float = 0.85,
     source_weights: dict[str, float] | None = None,
+    reranker_model: str | None = None,
+    analysis_models: list[str] | None = None,
+    finetune_datasets: list[str] | None = None,
 ) -> ResearchState:
     """Factory function to create initial pipeline state.
 
@@ -155,4 +171,7 @@ def create_initial_state(
         previous_run_findings=[],
         clustering_config={"similarity_threshold": similarity_threshold},
         source_weights=source_weights or {},
+        reranker_model=reranker_model,
+        analysis_models=analysis_models or [],
+        finetune_datasets=finetune_datasets or [],
     )

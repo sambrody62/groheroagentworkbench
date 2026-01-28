@@ -58,6 +58,9 @@ def main() -> None:
         if st.button("▶️ Quick Run", use_container_width=True):
             st.switch_page("pages/2_run.py")
 
+        if st.button("🧪 New Experiment", use_container_width=True):
+            st.switch_page("pages/5_experiments.py")
+
         st.divider()
 
         # Navigation info
@@ -67,6 +70,7 @@ def main() -> None:
         st.caption("• **Run** - Execute research")
         st.caption("• **Results** - View findings")
         st.caption("• **Compare** - A/B analysis")
+        st.caption("• **Experiments** - A/B testing")
 
     # Main content (landing page)
     st.title("Research Agents Workbench")
@@ -74,10 +78,11 @@ def main() -> None:
         """
         Welcome to the Research Agents Workbench! This tool helps you:
 
-        - **Build**: Create and configure agent templates with the 7-axis GAQF framework
+        - **Build**: Create and configure agent templates with the 10-axis GAQF framework
         - **Run**: Execute research queries against your templates
         - **Results**: View extracted findings and synthesized insights
         - **Compare**: A/B test configurations and analyze axis performance
+        - **Experiments**: Run controlled A/B tests with single-axis isolation
 
         Use the sidebar to navigate between pages.
         """

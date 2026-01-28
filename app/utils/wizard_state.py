@@ -13,6 +13,7 @@ class WizardStep(str, Enum):
 
     WELCOME = "welcome"
     RESEARCH_GOALS = "research_goals"
+    NAME = "name"  # New step for naming the template
     AUDIENCE = "audience"
     TOOLS = "tools"
     MODEL = "model"
@@ -26,6 +27,7 @@ class WizardStep(str, Enum):
         names = {
             WizardStep.WELCOME: "Welcome",
             WizardStep.RESEARCH_GOALS: "Research Goals",
+            WizardStep.NAME: "Name",
             WizardStep.AUDIENCE: "Audience",
             WizardStep.TOOLS: "Tools",
             WizardStep.MODEL: "Model",
@@ -97,6 +99,15 @@ class WizardConfig(BaseModel):
     similarity_threshold: float = Field(default=0.85, ge=0.0, le=1.0)
     source_weights: dict[str, float] = Field(default_factory=dict)
 
+    # Axis R: Reranking
+    reranker_model: str | None = None
+
+    # Axis A: Analysis
+    analysis_models: list[str] = Field(default_factory=list)
+
+    # Axis F: Fine-tuning
+    finetune_datasets: list[str] = Field(default_factory=list)
+
     # Execution Config
     max_iterations: int = Field(default=10, ge=1, le=100)
     cross_run_context: Literal["none", "read_only", "full"] = "none"
@@ -115,6 +126,10 @@ class WizardConfig(BaseModel):
             data["negative_constraints"] = []
         if not data.get("source_weights"):
             data["source_weights"] = {}
+        if not data.get("analysis_models"):
+            data["analysis_models"] = []
+        if not data.get("finetune_datasets"):
+            data["finetune_datasets"] = []
         return data
 
 

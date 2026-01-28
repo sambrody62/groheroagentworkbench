@@ -3,14 +3,24 @@
 This module constructs the LangGraph StateGraph that orchestrates
 the research pipeline execution.
 
-The pipeline flow:
-    initialize -> tool_manager -> [retry_router] -> extract_claims -> synthesize -> finalize
+The pipeline flow (10-axis GAQF):
+    initialize -> tool_manager -> [retry_router] -> extract_claims -> rerank -> analyze -> synthesize -> finalize
                       ^                |
                       |                v
                       +--- retry ------+
                                        |
                                        v
                                  error_handler -> END
+
+Nodes:
+- initialize: Entry point, loads template and sets up state
+- tool_manager: Executes pending tools in parallel
+- extract_claims: Extracts atomic claims from tool results
+- rerank: Reranks claims using configured reranker (Axis R, optional)
+- analyze: Enriches claims with NLP analysis (Axis A, optional)
+- synthesize: Clusters and scores claims into findings
+- finalize: Persists results and completes the run
+- error_handler: Handles unrecoverable errors
 """
 
 from __future__ import annotations
@@ -23,10 +33,12 @@ from langgraph.graph import END, StateGraph
 from research_agents.core.state import ResearchState
 
 from .nodes import (
+    analyze_claims,
     error_handler,
     extract_claims,
     finalize_run,
     initialize_run,
+    rerank_claims,
     synthesize_findings,
     tool_manager,
 )
@@ -48,6 +60,8 @@ def build_research_graph() -> CompiledStateGraph[Any]:
     - initialize: Entry point, loads template and sets up state
     - tool_manager: Executes pending tools in parallel
     - extract_claims: Extracts atomic claims from tool results
+    - rerank: Reranks claims using configured reranker (Axis R)
+    - analyze: Enriches claims with NLP analysis (Axis A)
     - synthesize: Clusters and scores claims into findings
     - finalize: Persists results and completes the run
     - error_handler: Handles unrecoverable errors
@@ -75,6 +89,8 @@ def build_research_graph() -> CompiledStateGraph[Any]:
     graph.add_node("initialize", initialize_run)
     graph.add_node("tool_manager", tool_manager)
     graph.add_node("extract_claims", extract_claims)
+    graph.add_node("rerank", rerank_claims)  # Axis R: Reranking
+    graph.add_node("analyze", analyze_claims)  # Axis A: Analysis
     graph.add_node("synthesize", synthesize_findings)
     graph.add_node("finalize", finalize_run)
     graph.add_node("error_handler", error_handler)
@@ -97,8 +113,10 @@ def build_research_graph() -> CompiledStateGraph[Any]:
         },
     )
 
-    # Linear flow after extraction
-    graph.add_edge("extract_claims", "synthesize")
+    # Linear flow after extraction: extract -> rerank -> analyze -> synthesize
+    graph.add_edge("extract_claims", "rerank")
+    graph.add_edge("rerank", "analyze")
+    graph.add_edge("analyze", "synthesize")
     graph.add_edge("synthesize", "finalize")
 
     # Terminal edges

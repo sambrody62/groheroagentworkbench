@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
 import pytest
 
-from research_agents.core.state import ToolResult, create_initial_state
+from research_agents.core.state import ToolResult
 from research_agents.db.models import AgentRun, AgentTemplate
 from research_agents.providers.base import EmbeddingResponse, LLMResponse
 from research_agents.tools.base import BaseTool, ToolContext

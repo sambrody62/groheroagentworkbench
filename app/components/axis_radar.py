@@ -16,6 +16,7 @@ def compute_axis_scores(template: AgentTemplate, run: AgentRun) -> dict[str, flo
     Compute normalized scores for each axis.
 
     Scores are 0-1 normalized for radar chart display.
+    Now supports 10-axis GAQF framework (P, C, T, M, E, S, R, A, F + cross-run).
     """
     # P: Prompt complexity (word count normalized)
     prompt_words = len(template.instruction_prompt.split())
@@ -30,9 +31,9 @@ def compute_axis_scores(template: AgentTemplate, run: AgentRun) -> dict[str, flo
     # T: Tool count
     t_score = min(len(template.enabled_tools) / 5, 1.0)
 
-    # R: Retrieval mode
-    r_scores = {"none": 0.0, "read_only": 0.5, "full": 1.0}
-    r_score = r_scores.get(template.cross_run_context, 0.0)
+    # X: Cross-run context mode (renamed from R to avoid conflict with Reranking)
+    x_scores = {"none": 0.0, "read_only": 0.5, "full": 1.0}
+    x_score = x_scores.get(template.cross_run_context, 0.0)
 
     # E: Embedding model quality
     e_scores = {
@@ -55,14 +56,35 @@ def compute_axis_scores(template: AgentTemplate, run: AgentRun) -> dict[str, flo
     }
     m_score = m_scores.get(template.llm_model, 0.5)
 
+    # R: Reranking model quality
+    r_scores = {
+        "cohere-rerank-v3": 1.0,
+        "jina-reranker-v2": 0.9,
+        "bge-reranker-large": 0.7,
+        "bge-reranker-base": 0.5,
+    }
+    reranker = getattr(template, "reranker_model", None)
+    r_score = r_scores.get(reranker, 0.0) if reranker else 0.0
+
+    # A: Analysis models (count-based scoring)
+    analysis_models = getattr(template, "analysis_models", []) or []
+    a_score = min(len(analysis_models) / 4, 1.0)  # Cap at 4 models
+
+    # F: Fine-tuning datasets (count-based scoring)
+    finetune_datasets = getattr(template, "finetune_datasets", []) or []
+    f_score = min(len(finetune_datasets) / 3, 1.0)  # Cap at 3 datasets
+
     return {
         "P (Prompt)": p_score,
         "C (Context)": c_score,
         "T (Tools)": t_score,
-        "R (Retrieval)": r_score,
-        "E (Embeddings)": e_score,
-        "S (Synthesis)": s_score,
+        "X (CrossRun)": x_score,
+        "E (Embed)": e_score,
+        "S (Synth)": s_score,
         "M (Model)": m_score,
+        "R (Rerank)": r_score,
+        "A (Analysis)": a_score,
+        "F (Finetune)": f_score,
     }
 
 
@@ -122,7 +144,7 @@ def axis_radar_chart(
             )
         ),
         showlegend=True,
-        title="7-Axis GAQF Comparison",
+        title="10-Axis GAQF Comparison",
         legend=dict(yanchor="top", y=0.99, xanchor="left", x=1.05),
         height=500,
     )
@@ -156,7 +178,10 @@ def axis_score_table(
         return
 
     # Build table data
-    axes = ["P (Prompt)", "C (Context)", "T (Tools)", "R (Retrieval)", "E (Embeddings)", "S (Synthesis)", "M (Model)"]
+    axes = [
+        "P (Prompt)", "C (Context)", "T (Tools)", "X (CrossRun)", "E (Embed)",
+        "S (Synth)", "M (Model)", "R (Rerank)", "A (Analysis)", "F (Finetune)",
+    ]
 
     headers = ["Axis"] + [f"Run {str(r.id)[:8]}" for r, _ in runs_with_templates]
     rows = []

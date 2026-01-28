@@ -182,10 +182,18 @@ class BaseRepository(Generic[EntityT, CreateT, UpdateT]):
 
             result = await self._db.execute_query_async(
                 self.table_name,
-                lambda t: t.insert(insert_data).select(),
+                lambda t: t.insert(insert_data),
                 operation="create",
             )
-            return self.entity_class.model_validate(result[0])
+            # Handle both dict and list responses from Supabase
+            if isinstance(result, list) and len(result) > 0:
+                return self.entity_class.model_validate(result[0])
+            elif isinstance(result, dict):
+                return self.entity_class.model_validate(result)
+            else:
+                # If no data returned, query for the created record
+                # This handles cases where the insert doesn't return data
+                raise ValueError(f"Insert returned unexpected result: {result}")
         except Exception as e:
             logger.error(f"Failed to create in {self.table_name}: {e}")
             raise

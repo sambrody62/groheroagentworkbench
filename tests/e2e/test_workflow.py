@@ -8,8 +8,8 @@ Tests complete user workflows:
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
-from unittest.mock import AsyncMock, MagicMock, patch
+from typing import TYPE_CHECKING
+from unittest.mock import MagicMock, patch
 from uuid import uuid4
 
 import pytest
@@ -18,7 +18,7 @@ from research_agents.core.state import create_initial_state
 from research_agents.graph.builder import build_research_graph
 
 if TYPE_CHECKING:
-    from research_agents.db.models import AgentRun, AgentTemplate
+    from research_agents.db.models import AgentTemplate
 
 
 class TestCompleteWorkflow:

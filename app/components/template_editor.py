@@ -312,3 +312,130 @@ def template_name_description(template: AgentTemplate | None) -> dict[str, Any]:
         )
 
     return {"name": name, "description": description if description else None}
+
+
+def reranking_tab(template: AgentTemplate | None) -> dict[str, Any]:
+    """Reranking configuration tab (Axis R)."""
+    st.markdown("### 🔄 Reranking Model")
+    st.caption("Select a reranker to improve search result relevance.")
+
+    reranker_options = [
+        None,  # No reranking
+        "cohere-rerank-v3",
+        "jina-reranker-v2",
+        "bge-reranker-large",
+        "bge-reranker-base",
+    ]
+    display_options = [
+        "None (skip reranking)",
+        "Cohere Rerank v3 (API)",
+        "Jina Reranker v2 (API)",
+        "BGE Reranker Large (local)",
+        "BGE Reranker Base (local)",
+    ]
+
+    current_value = template.reranker_model if template else None
+    default_idx = 0
+    if current_value in reranker_options:
+        default_idx = reranker_options.index(current_value)
+
+    selected_display = st.selectbox(
+        "Reranker Model",
+        options=display_options,
+        index=default_idx,
+    )
+
+    selected_model = reranker_options[display_options.index(selected_display)]
+
+    # Info about rerankers
+    if selected_model:
+        if "cohere" in selected_model:
+            st.info("🔑 Requires COHERE_API_KEY environment variable")
+        elif "jina" in selected_model:
+            st.info("🔑 Requires JINA_API_KEY environment variable")
+        else:
+            st.info("💻 Local model - runs on your hardware (requires sentence-transformers)")
+
+    return {"reranker_model": selected_model}
+
+
+def analysis_tab(template: AgentTemplate | None) -> dict[str, Any]:
+    """Analysis models configuration tab (Axis A)."""
+    st.markdown("### 🧠 NLP Analysis Models")
+    st.caption("Select models to enrich findings with sentiment, NER, and emotion analysis.")
+
+    available_models = [
+        ("finbert", "FinBERT - Financial sentiment analysis"),
+        ("twitter-roberta-sentiment", "Twitter-RoBERTa - Social media sentiment"),
+        ("bert-base-ner", "BERT-base-NER - Named entity recognition"),
+        ("ontonotes-ner", "OntoNotes NER - 18 entity types"),
+        ("go-emotions", "GoEmotions - Emotion detection (27 categories)"),
+    ]
+
+    model_ids = [m[0] for m in available_models]
+    model_labels = [m[1] for m in available_models]
+
+    current_models = template.analysis_models if template else []
+
+    selected_labels = st.multiselect(
+        "Select analysis models",
+        options=model_labels,
+        default=[model_labels[model_ids.index(m)] for m in current_models if m in model_ids],
+    )
+
+    # Map labels back to IDs
+    selected_models = [model_ids[model_labels.index(label)] for label in selected_labels]
+
+    # Show model details
+    if selected_models:
+        st.markdown("**Selected models:**")
+        for model in selected_models:
+            if "sentiment" in model or "finbert" in model.lower():
+                st.caption(f"📊 {model} - adds sentiment scores to findings")
+            elif "ner" in model.lower():
+                st.caption(f"🏷️ {model} - extracts named entities")
+            elif "emotion" in model.lower():
+                st.caption(f"😊 {model} - detects emotional content")
+
+    return {"analysis_models": selected_models}
+
+
+def finetuning_tab(template: AgentTemplate | None) -> dict[str, Any]:
+    """Fine-tuning datasets configuration tab (Axis F)."""
+    st.markdown("### 🎓 Fine-tuning Datasets")
+    st.caption("Select datasets for model fine-tuning (advanced feature).")
+
+    available_datasets = [
+        ("custom-domain", "Custom Domain Dataset"),
+        ("industry-terms", "Industry Terminology"),
+        ("company-knowledge", "Company Knowledge Base"),
+        ("historical-queries", "Historical Query Patterns"),
+    ]
+
+    dataset_ids = [d[0] for d in available_datasets]
+    dataset_labels = [d[1] for d in available_datasets]
+
+    current_datasets = template.finetune_datasets if template else []
+
+    selected_labels = st.multiselect(
+        "Select fine-tuning datasets",
+        options=dataset_labels,
+        default=[dataset_labels[dataset_ids.index(d)] for d in current_datasets if d in dataset_ids],
+    )
+
+    # Map labels back to IDs
+    selected_datasets = [dataset_ids[dataset_labels.index(label)] for label in selected_labels]
+
+    # Note about fine-tuning
+    if selected_datasets:
+        st.warning(
+            "⚠️ Fine-tuning is an advanced feature that requires additional setup. "
+            "Contact your administrator to configure fine-tuned models."
+        )
+    else:
+        st.info(
+            "💡 Fine-tuning allows models to learn from domain-specific data. "
+            "Select datasets to enable this feature."
+        )
+
+    return {"finetune_datasets": selected_datasets}

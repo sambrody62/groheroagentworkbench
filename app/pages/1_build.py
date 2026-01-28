@@ -13,9 +13,12 @@ sys.path.insert(0, str(_project_root))
 import streamlit as st
 
 from app.components.template_editor import (
+    analysis_tab,
+    finetuning_tab,
     model_tab,
     persona_tab,
     prompt_tab,
+    reranking_tab,
     synthesis_tab,
     template_name_description,
     template_selector,
@@ -39,7 +42,7 @@ st.set_page_config(
 )
 
 st.title("🔧 Build Template")
-st.markdown("Configure your research agent using the 7-axis GAQF framework.")
+st.markdown("Configure your research agent using the 10-axis GAQF framework.")
 
 # Load templates
 templates = list_templates(active_only=True)
@@ -114,10 +117,18 @@ st.divider()
 # Template name and description
 name_desc = template_name_description(template)
 
-# Tab-based editor for 7 axes
-tab_p, tab_c, tab_t, tab_m, tab_s = st.tabs(
-    ["📝 Prompt (P)", "👤 Persona (C)", "🔧 Tools (T)", "🤖 Model (M)", "🧩 Synthesis (S)"]
-)
+# Tab-based editor for 10 axes
+tab_p, tab_c, tab_t, tab_m, tab_e, tab_s, tab_r, tab_a, tab_f = st.tabs([
+    "📝 Prompt (P)",
+    "👤 Persona (C)",
+    "🔧 Tools (T)",
+    "🤖 Model (M)",
+    "📊 Embed (E)",
+    "🔗 Synth (S)",
+    "🔄 Rerank (R)",
+    "🧠 Analysis (A)",
+    "🎓 Finetune (F)",
+])
 
 with tab_p:
     prompt_config = prompt_tab(template)
@@ -129,10 +140,29 @@ with tab_t:
     tools_config = tools_tab(template)
 
 with tab_m:
+    # Model tab handles both LLM and embedding selection
     model_config = model_tab(template)
+
+with tab_e:
+    # Embedding config is part of model_tab, show info here
+    st.markdown("### 📊 Embedding Configuration")
+    st.info("Embedding model is configured in the **Model (M)** tab.")
+    st.markdown("**Available embedding models:**")
+    st.markdown("- `openai/text-embedding-3-small` - Good quality, fast, affordable")
+    st.markdown("- `openai/text-embedding-3-large` - Best quality, higher cost")
+    st.markdown("- `sentence-transformers/all-MiniLM-L6-v2` - Local, free, good for development")
 
 with tab_s:
     synthesis_config = synthesis_tab(template)
+
+with tab_r:
+    reranking_config = reranking_tab(template)
+
+with tab_a:
+    analysis_config = analysis_tab(template)
+
+with tab_f:
+    finetuning_config = finetuning_tab(template)
 
 st.divider()
 
@@ -165,6 +195,9 @@ if save_btn:
                 **tools_config,
                 **model_config,
                 **synthesis_config,
+                **reranking_config,
+                **analysis_config,
+                **finetuning_config,
             }
 
             if selected_id:
