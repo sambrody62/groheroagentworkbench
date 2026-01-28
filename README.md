@@ -1,15 +1,17 @@
 # GroHero Research Agent Workbench
 
-A modular research pipeline with 7-Axis GAQF (Generative Agent Quality Framework) for A/B testing agent configurations.
+A modular research pipeline with 10-Axis GAQF (Generative Agent Quality Framework) for A/B testing agent configurations.
 
 ## Features
 
-- **7-Axis Configuration**: Fine-grained control over prompts, context, tools, retrieval, embeddings, synthesis, and models
+- **10-Axis Configuration**: Fine-grained control over prompts, context, tools, cross-run retrieval, embeddings, synthesis, models, reranking, analysis, and fine-tuning
 - **LangGraph Pipeline**: Robust research pipeline with retry logic, error handling, and state persistence
-- **Streamlit UI**: Four-page interface for building, running, viewing, and comparing research runs
-- **A/B Testing**: Compare configurations side-by-side with radar charts and metric analysis
+- **Streamlit UI**: Five-page interface for building, running, viewing, comparing, and experimenting with research runs
+- **A/B Testing & Experiments**: Compare configurations side-by-side with radar charts, run controlled experiments varying single axes
 - **Cross-Run Context**: Chain research runs with read-only or full context sharing
-- **Golden Scenarios**: Deterministic testing with frozen tool outputs
+- **Golden Scenarios**: Deterministic testing with frozen tool outputs, promote experiment winners to golden data
+- **Analysis Pipeline**: Sentiment, emotion, and NER enrichment for extracted claims
+- **Reranking Support**: Cohere, Jina, and local reranking providers for result optimization
 
 ## Quick Start
 
@@ -77,19 +79,22 @@ research-agents/
 ├── src/research_agents/
 │   ├── core/           # State, config, retry, exceptions
 │   ├── db/             # Supabase client, models, repositories
-│   ├── providers/      # LLM and embedding providers
+│   ├── providers/      # LLM, embedding, and reranking providers
 │   ├── tools/          # Tool registry and implementations
 │   ├── graph/          # LangGraph pipeline nodes and routing
 │   ├── retrieval/      # Vector search and cross-run context
-│   └── synthesis/      # Clustering and scoring algorithms
+│   ├── synthesis/      # Clustering and scoring algorithms
+│   ├── analysis/       # Sentiment, emotion, NER analyzers
+│   └── experiments/    # Experiment runner and management
 │
 ├── app/                # Streamlit UI
 │   ├── app.py          # Landing page with dashboard
 │   ├── pages/
-│   │   ├── 1_build.py  # Template editor (7-axis GAQF)
-│   │   ├── 2_run.py    # Run execution with progress
-│   │   ├── 3_results.py # Findings/insights viewer
-│   │   └── 4_compare.py # A/B comparison with radar chart
+│   │   ├── 1_build.py      # Template editor (10-axis GAQF)
+│   │   ├── 2_run.py        # Run execution with progress
+│   │   ├── 3_results.py    # Findings/insights viewer
+│   │   ├── 4_compare.py    # A/B comparison with radar chart
+│   │   └── 5_experiments.py # Experiment builder and results
 │   ├── components/     # Reusable UI components
 │   └── services/       # Business logic layer
 │
@@ -102,17 +107,20 @@ research-agents/
 └── golden_scenarios/    # Frozen test data
 ```
 
-## The 7 Axes (GAQF Framework)
+## The 10 Axes (GAQF Framework)
 
 | Axis | Variable | Description | Storage |
 |------|----------|-------------|---------|
 | **P** | Prompts | Instruction prompts guiding extraction | `instruction_prompt` |
 | **C** | Context | Target persona for analysis | `target_persona` |
 | **T** | Tools | Enabled tool set for data gathering | `enabled_tools` |
-| **R** | Retrieval | Cross-run context mode | `cross_run_context` |
+| **X** | Cross-Run | Cross-run context mode | `cross_run_context` |
 | **E** | Embeddings | Embedding model for clustering | `embedding_model` |
 | **S** | Synthesis | Clustering threshold and weights | `similarity_threshold`, `source_weights` |
 | **M** | Model | LLM provider and model | `llm_provider`, `llm_model` |
+| **R** | Reranking | Reranker model for result optimization | `reranker_model` |
+| **A** | Analysis | Analysis models (sentiment, NER, emotion) | `analysis_models` |
+| **F** | Fine-tuning | Fine-tuning datasets (reserved) | `finetune_datasets` |
 
 ## Usage
 
@@ -120,11 +128,16 @@ research-agents/
 
 1. Navigate to **Build** page
 2. Configure each axis:
-   - **Prompts**: Write extraction instructions
-   - **Context**: Define target persona
-   - **Tools**: Select enabled tools (tavily_search, firecrawl_scrape)
-   - **Model**: Choose LLM provider/model
-   - **Synthesis**: Set clustering threshold
+   - **Prompts (P)**: Write extraction instructions
+   - **Context (C)**: Define target persona
+   - **Tools (T)**: Select enabled tools (tavily_search, firecrawl_scrape)
+   - **Cross-Run (X)**: Set context mode (none, read_only, full)
+   - **Embeddings (E)**: Choose embedding model
+   - **Synthesis (S)**: Set clustering threshold and source weights
+   - **Model (M)**: Choose LLM provider/model
+   - **Reranking (R)**: Select reranker (cohere, jina, local, or none)
+   - **Analysis (A)**: Enable analysis enrichments (sentiment, emotion, ner)
+   - **Fine-tuning (F)**: Configure fine-tuning datasets (future)
 3. Save the template
 
 ### Running Research
@@ -150,15 +163,27 @@ research-agents/
 1. Navigate to **Compare** page
 2. Select 2-4 runs to compare
 3. View:
-   - **7-Axis Radar Chart**: Visual comparison
+   - **10-Axis Radar Chart**: Visual comparison
    - **Metrics Comparison**: Tokens, duration, counts
    - **Configuration Diff**: What changed between runs
    - **Insight Overlap**: Shared vs unique findings
 
+### Running Experiments
+
+1. Navigate to **Experiments** page
+2. Create a new experiment:
+   - Select base template
+   - Choose axis to vary (P, C, T, X, E, S, M, R, A, or F)
+   - Define variant configurations
+   - Optionally use golden scenario for deterministic testing
+3. Run the experiment
+4. Review results and select winner
+5. Optionally promote winning run to golden scenario
+
 ## Pipeline Architecture
 
 ```
-START → initialize → tool_manager → [retry_router] → extract_claims → synthesize → finalize → END
+START → initialize → tool_manager → [retry_router] → extract_claims → analyze → rerank → synthesize → finalize → END
                            ↑              │
                            └──────────────┘ (retry up to 2x)
 ```
@@ -168,6 +193,8 @@ START → initialize → tool_manager → [retry_router] → extract_claims → 
 - **initialize**: Load template, validate tools, set up state
 - **tool_manager**: Execute tools in parallel with retry logic
 - **extract_claims**: LLM extraction of atomic claims from tool results
+- **analyze**: Enrich claims with sentiment, emotion, and NER analysis (Axis A)
+- **rerank**: Reorder claims by relevance using reranking models (Axis R)
 - **synthesize**: Cluster claims, calculate scores, classify severity
 - **finalize**: Persist results to database
 
@@ -246,6 +273,66 @@ class YourTool(BaseTool):
 
 2. Add to `__init__.py` for auto-registration
 3. Create golden scenario data in `golden_scenarios/`
+
+### Adding an Analysis Provider (Axis A)
+
+Analysis providers enrich extracted claims with additional metadata.
+
+```python
+from research_agents.analysis.base import BaseAnalyzer
+from research_agents.analysis.registry import register_analyzer
+
+@register_analyzer("your_analyzer")
+class YourAnalyzer(BaseAnalyzer):
+    async def analyze(self, text: str) -> dict:
+        # Return analysis results
+        return {"score": 0.8, "labels": ["positive"]}
+```
+
+Built-in analyzers: `sentiment`, `emotion`, `ner`
+
+### Adding a Reranking Provider (Axis R)
+
+Reranking providers reorder claims by relevance to the query.
+
+```python
+from research_agents.providers.reranking.base import BaseReranker
+from research_agents.providers.registry import register_reranker
+
+@register_reranker("your_reranker")
+class YourReranker(BaseReranker):
+    async def rerank(self, query: str, documents: list[str]) -> list[tuple[int, float]]:
+        # Return list of (index, score) tuples
+        return [(0, 0.95), (2, 0.87), (1, 0.72)]
+```
+
+Built-in rerankers: `cohere`, `jina`, `local`
+
+## Experiments (A/B Testing)
+
+The experiment system allows controlled testing of single-axis variations.
+
+### Experiment Workflow
+
+1. **Create Experiment**: Define base template and axis to vary
+2. **Configure Variants**: Set different values for the varied axis
+3. **Run Experiment**: Execute all variants (optionally with golden scenario)
+4. **Compare Results**: View side-by-side metrics and radar charts
+5. **Select Winner**: Rate variants and choose the best configuration
+6. **Promote to Golden**: Optionally save winning run as a golden scenario
+
+### Varied Axis Options
+
+| Axis | What You Can Test |
+|------|-------------------|
+| **P** | Different prompt instructions |
+| **C** | Different target personas |
+| **T** | Different tool combinations |
+| **M** | Different LLM models (GPT-4 vs Claude) |
+| **E** | Different embedding models |
+| **S** | Different clustering thresholds |
+| **R** | Different reranking models |
+| **A** | Different analysis enrichments |
 
 ## Golden Data Testing
 
